@@ -11,3 +11,9 @@ did absolutely nothing, Gemini only reads location data and makes up the fill le
 
 
 ## V2:
+
+implement lightstreamer to fetch actual data, turns it calls unexisting variables
+
+## V3:
+
+tried to explain to AI that lightstreamer was never defined, nothing productive follows
