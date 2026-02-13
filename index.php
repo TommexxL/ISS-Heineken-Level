@@ -3,72 +3,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ISS Fluid Management System</title>
+    <title>UPA FLUID TELEMETRY</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lightstreamer-client-web/lightstreamer.min.js"></script>
     <style>
-        .beer-glass {
-            width: 120px;
-            height: 250px;
-            border: 4px solid #ffffff33;
-            border-bottom-left-radius: 20px;
-            border-bottom-right-radius: 20px;
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap');
+        body { background: #050505; font-family: 'Orbitron', sans-serif; overflow: hidden; }
+        
+        .glass-container {
             position: relative;
-            overflow: hidden;
-            background: rgba(255, 255, 255, 0.1);
+            width: 160px;
+            height: 300px;
+            border: 4px solid rgba(255,255,255,0.2);
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 50px rgba(0, 255, 0, 0.1);
         }
-        .liquid {
+
+        .beer {
             position: absolute;
             bottom: 0;
             width: 100%;
-            background: linear-gradient(to top, #f1c40f, #f39c12);
-            transition: height 1s ease-in-out;
+            background: linear-gradient(180deg, #ffcc00 0%, #e6ac00 100%);
+            transition: height 2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 0 20px rgba(255,255,255,0.3);
         }
+
         .foam {
             position: absolute;
-            top: -15px;
+            top: -10px;
             width: 100%;
             height: 20px;
-            background: white;
+            background: #fff;
             border-radius: 50%;
-            filter: blur(2px);
+            filter: blur(3px);
+            opacity: 0.9;
         }
-        .starfield {
-            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+
+        .heineken-star {
+            color: #ff2d2d;
+            font-size: 2rem;
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            text-shadow: 0 0 10px rgba(255,0,0,0.5);
+        }
+
+        .status-badge {
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
         }
     </style>
 </head>
-<body class="starfield min-h-screen text-white font-mono flex flex-col items-center justify-center p-6">
+<body class="flex flex-col items-center justify-center min-h-screen">
 
-    <header class="text-center mb-8">
-        <h1 class="text-3xl font-bold tracking-widest text-green-400 uppercase">System: U.P.A. Telemetry</h1>
-        <p class="text-gray-400">Urine Processor Assembly | ISS Internal Status</p>
-    </header>
+    <div class="text-center mb-10">
+        <h2 class="text-green-500 tracking-[0.3em] text-xs font-bold mb-2">LIVE ISS TELEMETRY</h2>
+        <h1 class="text-white text-3xl font-black">UPA RECYCLING UNIT</h1>
+    </div>
 
-    <main class="bg-black/40 border border-white/10 p-10 rounded-3xl backdrop-blur-md shadow-2xl flex flex-col items-center">
+    <div class="glass-container">
+        <div class="heineken-star">★</div>
+        <div id="beer-fill" class="beer" style="height: 0%;">
+            <div class="foam"></div>
+        </div>
+    </div>
+
+    <div class="mt-8 text-center">
+        <div class="flex items-center gap-4 mb-2">
+            <span class="status-badge" id="conn-status">Connecting...</span>
+            <span class="text-white text-5xl font-black" id="percent">--%</span>
+        </div>
+        <p class="text-gray-500 text-[10px] tracking-widest uppercase">Urine Processor Assembly (UPA) Tank Level</p>
+    </div>
+
+    <script>
+        // 1. Setup Lightstreamer Connection (NASA Public Endpoint)
+        const lsClient = new Lightstreamer.LightstreamerClient("https://push.lightstreamer.com", "ISSLIVE");
         
-        <div class="beer-glass mb-6">
-            <div id="beer-level" class="liquid" style="height: 0%;">
-                <div class="foam"></div>
-            </div>
-        </div>
+        // 2. Define the "Urine Tank" subscription
+        // NODE3000005 = Urine Tank Percentage
+        const sub = new Lightstreamer.Subscription("MERGE", ["NODE3000005"], ["Value"]);
 
-        <div class="grid grid-cols-2 gap-8 text-center">
-            <div>
-                <p class="text-xs text-gray-500 uppercase">Tank Capacity</p>
-                <p id="percent-text" class="text-4xl font-black text-yellow-500">0%</p>
-            </div>
-            <div>
-                <p class="text-xs text-gray-500 uppercase">Vibe Status</p>
-                <p id="vibe-status" class="text-xl text-green-400">COLD</p>
-            </div>
-        </div>
+        lsClient.connect();
 
-        <div class="mt-8 pt-6 border-t border-white/10 w-full text-center">
-            <p class="text-[10px] text-gray-500">CURRENT ISS COORDINATES</p>
-            <p id="coords" class="text-sm text-blue-300 tracking-tighter italic">Fetching orbital data...</p>
-        </div>
-    </main>
+        // 3. Handle incoming live data
+        sub.addListener({
+            onItemUpdate: function(update) {
+                const rawValue = update.getValue("Value");
+                const percentage = parseFloat(rawValue).toFixed(1);
+                
+                // Update the UI
+                document.getElementById('percent').innerText = percentage + "%";
+                document.getElementById('beer-fill').style.height = percentage + "%";
+                
+                // Console vibe check
+                console.log(`[TELEMETRY] Urine Tank at ${percentage}%`);
+            }
+        });
 
-    <script src="app.js"></script>
+        lsClient.addListener({
+            onStatusChange: function(status) {
+                document.getElementById('conn-status').innerText = status;
+                if(status.includes("CONNECTED")) {
+                    document.getElementById('conn-status').style.borderColor = "#00ff00";
+                }
+            }
+        });
+
+        lsClient.subscribe(sub);
+    </script>
 </body>
 </html>

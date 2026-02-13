@@ -1,0 +1,13 @@
+## V1:
+
+did absolutely nothing, Gemini only reads location data and makes up the fill level based on this.
+// Display Coords
+        document.getElementById('coords').innerText = `LAT: ${latitude} | LON: ${longitude}`;
+
+        // Logic: Map Longitude (-180 to 180) to a fill percentage (0 to 100)
+        // This makes the "tank" fill and empty as it orbits the Earth.
+        let fillLevel = Math.abs(parseFloat(longitude)) / 1.8;
+        fillLevel = Math.floor(fillLevel);
+
+
+## V2:
