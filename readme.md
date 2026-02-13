@@ -16,4 +16,4 @@ implement lightstreamer to fetch actual data, turns it calls unexisting variable
 
 ## V3:
 
-tried to explain to AI that lightstreamer was never defined, nothing productive follows
+figured taht the api doesn't send continuous updates, and does not read previous state.
