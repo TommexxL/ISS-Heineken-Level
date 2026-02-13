@@ -70,9 +70,18 @@
         <h1 class="text-white text-3xl font-black">UPA RECYCLING UNIT</h1>
     </div>
 
+                <div class="fixed top-4 right-4 bg-black/80 border border-green-900 p-4 rounded-lg z-50 text-[10px]">
+                <div class="flex items-center gap-2 mb-2">
+                    <input type="checkbox" id="mock-mode" class="accent-green-500">
+                    <label for="mock-mode" class="text-green-500 font-bold uppercase">Enable Mock Mode</label>
+                </div>
+                <input type="range" id="mock-slider" min="0" max="100" value="50" class="w-full accent-yellow-500">
+                <p class="text-gray-500 mt-1 italic">Slide to simulate tank fill</p>
+                </div>
+
     <div class="glass-container">
         <div class="heineken-star">★</div>
-        <div id="beer-fill" class="beer" style="height: 0%;">
+        <div id="beer-fill" class="beer" style="height: 50%;">
             <div class="foam"></div>
         </div>
     </div>
@@ -86,40 +95,59 @@
     </div>
 
     <script>
-        // 1. Setup Lightstreamer Connection (NASA Public Endpoint)
-        const lsClient = new Lightstreamer.LightstreamerClient("https://push.lightstreamer.com", "ISSLIVE");
-        
-        // 2. Define the "Urine Tank" subscription
-        // NODE3000005 = Urine Tank Percentage
-        const sub = new Lightstreamer.Subscription("MERGE", ["NODE3000005"], ["Value"]);
+            // Configuration
+        const UPA_TELEMETRY_ID = "NODE3000005";
+        const CACHE_KEY = "last_known_upa_level";
 
-        lsClient.connect();
+        window.onload = function() {
+            // 1. Initialize UI with Last Known Value
+            const cachedValue = localStorage.getItem(CACHE_KEY) || 0;
+            updateUI(cachedValue);
 
-        // 3. Handle incoming live data
-        sub.addListener({
-            onItemUpdate: function(update) {
-                const rawValue = update.getValue("Value");
-                const percentage = parseFloat(rawValue).toFixed(1);
-                
-                // Update the UI
-                document.getElementById('percent').innerText = percentage + "%";
-                document.getElementById('beer-fill').style.height = percentage + "%";
-                
-                // Console vibe check
-                console.log(`[TELEMETRY] Urine Tank at ${percentage}%`);
-            }
-        });
+            const { LightstreamerClient, Subscription } = Lightstreamer;
+            const lsClient = new LightstreamerClient("https://push.lightstreamer.com", "ISSLIVE");
+            const sub = new Subscription("MERGE", [UPA_TELEMETRY_ID], ["Value"]);
 
-        lsClient.addListener({
-            onStatusChange: function(status) {
-                document.getElementById('conn-status').innerText = status;
-                if(status.includes("CONNECTED")) {
-                    document.getElementById('conn-status').style.borderColor = "#00ff00";
+            // 2. The Mock Toggle Logic
+            const mockToggle = document.getElementById('mock-mode');
+            
+            sub.addListener({
+                onItemUpdate: function(update) {
+                    // Ignore real data if we are in "Mock Mode"
+                    if (mockToggle && mockToggle.checked) return;
+
+                    const rawValue = update.getValue("Value");
+                    if (rawValue) {
+                        const percentage = parseFloat(rawValue).toFixed(1);
+                        processUpdate(percentage);
+                    }
                 }
-            }
-        });
+            });
 
-        lsClient.subscribe(sub);
+            // Handle Mock Slider Input
+            document.getElementById('mock-slider')?.addEventListener('input', (e) => {
+                if (mockToggle.checked) {
+                    processUpdate(e.target.value);
+                }
+            });
+
+            function processUpdate(val) {
+                localStorage.setItem(CACHE_KEY, val);
+                updateUI(val);
+                console.log(`[UPA DATA] Value: ${val}%`);
+            }
+
+            function updateUI(val) {
+                const fill = document.getElementById('beer-fill');
+                const text = document.getElementById('percent');
+                if (fill) fill.style.height = `${val}%`;
+                if (text) text.innerText = `${val}%`;
+            }
+
+            // 3. Connect
+            lsClient.connect();
+            lsClient.subscribe(sub);
+        };
     </script>
 </body>
 </html>
