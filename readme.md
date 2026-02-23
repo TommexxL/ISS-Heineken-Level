@@ -17,3 +17,19 @@ implement lightstreamer to fetch actual data, turns it calls unexisting variable
 ## V3:
 
 Apparently many assumptions about lightstreamer just working... starting from scratch, adding some more details and limitations
+
+
+## V4: 
+
+started from scratch using chatgpt, uses websockets!, but not correctly yet
+
+### Websockets:
+
+
+## V4.1:
+
+still not reading the value properly
+
+## V4.2:
+
+chatgpt suggests cURL now for more reliable "reading"

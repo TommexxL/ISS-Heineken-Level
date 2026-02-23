@@ -3,10 +3,18 @@
 header('Content-Type: application/json');
 
 $url = "https://iss-mimic.github.io/Mimic/";
-$html = file_get_contents($url);
 
-if ($html === false) {
-    echo json_encode(['error' => 'Failed to fetch data']);
+$ch = curl_init();
+curl_setopt($ch, CURLOPT_URL, $url);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+
+$html = curl_exec($ch);
+curl_close($ch);
+
+if (!$html) {
+    echo json_encode(['error' => 'Failed to fetch page']);
     exit;
 }
 
@@ -23,8 +31,7 @@ if (!$element) {
 }
 
 $value = trim($element->textContent);
-$value = (int)$value;
 
 echo json_encode([
-    'percentage' => $value
+    'percentage' => (int)$value
 ]);
