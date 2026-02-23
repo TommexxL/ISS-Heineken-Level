@@ -1,153 +1,77 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UPA FLUID TELEMETRY</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lightstreamer-client-web/lightstreamer.min.js"></script>
+    <title>Beer Tank Monitor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap');
-        body { background: #050505; font-family: 'Orbitron', sans-serif; overflow: hidden; }
-        
-        .glass-container {
+        .glass {
+            width: 200px;
+            height: 350px;
+            border: 5px solid #ccc;
+            border-radius: 10px 10px 40px 40px;
             position: relative;
-            width: 160px;
-            height: 300px;
-            border: 4px solid rgba(255,255,255,0.2);
-            border-bottom-left-radius: 30px;
-            border-bottom-right-radius: 30px;
-            background: rgba(255, 255, 255, 0.05);
-            box-shadow: 0 0 50px rgba(0, 255, 0, 0.1);
+            overflow: hidden;
+            background: #f8f9fa;
         }
 
         .beer {
             position: absolute;
             bottom: 0;
             width: 100%;
-            background: linear-gradient(180deg, #ffcc00 0%, #e6ac00 100%);
-            transition: height 2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: inset 0 0 20px rgba(255,255,255,0.3);
+            background: linear-gradient(to top, #f7b733, #fc4a1a);
+            transition: height 1s ease;
         }
 
         .foam {
-            position: absolute;
-            top: -10px;
-            width: 100%;
             height: 20px;
-            background: #fff;
-            border-radius: 50%;
-            filter: blur(3px);
-            opacity: 0.9;
-        }
-
-        .heineken-star {
-            color: #ff2d2d;
-            font-size: 2rem;
-            position: absolute;
-            top: 40%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 10;
-            text-shadow: 0 0 10px rgba(255,0,0,0.5);
-        }
-
-        .status-badge {
-            background: rgba(0, 255, 0, 0.1);
-            border: 1px solid #00ff00;
-            color: #00ff00;
-            padding: 2px 10px;
-            border-radius: 4px;
-            font-size: 0.7rem;
-            text-transform: uppercase;
+            background: white;
         }
     </style>
 </head>
-<body class="flex flex-col items-center justify-center min-h-screen">
+<body class="bg-dark text-white d-flex justify-content-center align-items-center vh-100">
 
-    <div class="text-center mb-10">
-        <h2 class="text-green-500 tracking-[0.3em] text-xs font-bold mb-2">LIVE ISS TELEMETRY</h2>
-        <h1 class="text-white text-3xl font-black">UPA RECYCLING UNIT</h1>
-    </div>
+<div class="text-center">
+    <h1>🍺 Tank Level</h1>
 
-                <div class="fixed top-4 right-4 bg-black/80 border border-green-900 p-4 rounded-lg z-50 text-[10px]">
-                <div class="flex items-center gap-2 mb-2">
-                    <input type="checkbox" id="mock-mode" class="accent-green-500">
-                    <label for="mock-mode" class="text-green-500 font-bold uppercase">Enable Mock Mode</label>
-                </div>
-                <input type="range" id="mock-slider" min="0" max="100" value="50" class="w-full accent-yellow-500">
-                <p class="text-gray-500 mt-1 italic">Slide to simulate tank fill</p>
-                </div>
-
-    <div class="glass-container">
-        <div class="heineken-star">★</div>
-        <div id="beer-fill" class="beer" style="height: 50%;">
+    <div class="glass mx-auto my-4">
+        <div id="beer" class="beer">
             <div class="foam"></div>
         </div>
     </div>
 
-    <div class="mt-8 text-center">
-        <div class="flex items-center gap-4 mb-2">
-            <span class="status-badge" id="conn-status">Connecting...</span>
-            <span class="text-white text-5xl font-black" id="percent">--%</span>
-        </div>
-        <p class="text-gray-500 text-[10px] tracking-widest uppercase">Urine Processor Assembly (UPA) Tank Level</p>
-    </div>
+    <h2><span id="percentage">0</span>%</h2>
+</div>
 
-    <script>
-            // Configuration
-        const UPA_TELEMETRY_ID = "NODE3000005";
-        const CACHE_KEY = "last_known_upa_level";
+<script>
 
-        window.onload = function() {
-            // 1. Initialize UI with Last Known Value
-            const cachedValue = localStorage.getItem(CACHE_KEY) || 0;
-            updateUI(cachedValue);
+    const ws = new WebSocket("wss://example");
 
-            const { LightstreamerClient, Subscription } = Lightstreamer;
-            const lsClient = new LightstreamerClient("https://push.lightstreamer.com", "ISSLIVE");
-            const sub = new Subscription("MERGE", [UPA_TELEMETRY_ID], ["Value"]);
+    ws.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        console.log(data.NODE3000005);
+    };
 
-            // 2. The Mock Toggle Logic
-            const mockToggle = document.getElementById('mock-mode');
-            
-            sub.addListener({
-                onItemUpdate: function(update) {
-                    // Ignore real data if we are in "Mock Mode"
-                    if (mockToggle && mockToggle.checked) return;
+function updateBeer() {
+    fetch('fetch.php')
+        .then(res => res.json())
+        .then(data => {
+            if (!data.percentage) return;
 
-                    const rawValue = update.getValue("Value");
-                    if (rawValue) {
-                        const percentage = parseFloat(rawValue).toFixed(1);
-                        processUpdate(percentage);
-                    }
-                }
-            });
+            const percent = Math.min(100, Math.max(0, data.percentage));
 
-            // Handle Mock Slider Input
-            document.getElementById('mock-slider')?.addEventListener('input', (e) => {
-                if (mockToggle.checked) {
-                    processUpdate(e.target.value);
-                }
-            });
+            console.log(percent);
 
-            function processUpdate(val) {
-                localStorage.setItem(CACHE_KEY, val);
-                updateUI(val);
-                console.log(`[UPA DATA] Value: ${val}%`);
-            }
+            document.getElementById('percentage').innerText = percent;
+            document.getElementById('beer').style.height = percent + '%';
+        });
+}
 
-            function updateUI(val) {
-                const fill = document.getElementById('beer-fill');
-                const text = document.getElementById('percent');
-                if (fill) fill.style.height = `${val}%`;
-                if (text) text.innerText = `${val}%`;
-            }
+// Load immediately
+updateBeer();
 
-            // 3. Connect
-            lsClient.connect();
-            lsClient.subscribe(sub);
-        };
-    </script>
+// Refresh every 5 seconds
+setInterval(updateBeer, 5000);
+</script>
+
 </body>
 </html>
