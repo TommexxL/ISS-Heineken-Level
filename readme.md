@@ -16,4 +16,4 @@ implement lightstreamer to fetch actual data, turns it calls unexisting variable
 
 ## V3:
 
-figured taht the api doesn't send continuous updates, and does not read previous state.
+Apparently many assumptions about lightstreamer just working... starting from scratch, adding some more details and limitations
