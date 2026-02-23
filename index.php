@@ -55,16 +55,17 @@ function updateBeer() {
     fetch('fetch.php')
         .then(res => res.json())
         .then(data => {
-            if (!data.percentage) return;
 
-            const percent = Math.min(100, Math.max(0, data.percentage));
+            if (typeof data.percentage === "undefined") return;
 
+            const percent = Math.min(100, Math.max(0, parseInt(data.percentage)));
             console.log(percent);
-
             document.getElementById('percentage').innerText = percent;
             document.getElementById('beer').style.height = percent + '%';
         });
-}
+        
+
+};
 
 // Load immediately
 updateBeer();

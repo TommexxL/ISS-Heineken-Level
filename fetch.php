@@ -3,7 +3,6 @@
 header('Content-Type: application/json');
 
 $url = "https://iss-mimic.github.io/Mimic/";
-
 $html = file_get_contents($url);
 
 if ($html === false) {
@@ -11,15 +10,20 @@ if ($html === false) {
     exit;
 }
 
-// Extract NODE3000005 value
-preg_match('/NODE3000005[^0-9]*([0-9]+)/', $html, $matches);
+libxml_use_internal_errors(true);
 
-if (!isset($matches[1])) {
-    echo json_encode(['error' => 'Value not found']);
+$dom = new DOMDocument();
+$dom->loadHTML($html);
+
+$element = $dom->getElementById('NODE3000005');
+
+if (!$element) {
+    echo json_encode(['error' => 'NODE3000005 not found']);
     exit;
 }
 
-$value = (int)$matches[1];
+$value = trim($element->textContent);
+$value = (int)$value;
 
 echo json_encode([
     'percentage' => $value
