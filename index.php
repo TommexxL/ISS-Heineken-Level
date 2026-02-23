@@ -63,8 +63,8 @@ function updateBeer() {
 // Load immediately
 updateBeer();
 
-// Refresh every 5 seconds
-setInterval(updateBeer, 5000);
+// Refresh every 30 seconds
+setInterval(updateBeer, 30000);
 </script>
 
 </body>
