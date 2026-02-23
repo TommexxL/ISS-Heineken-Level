@@ -30,8 +30,9 @@ if (!$element) {
     exit;
 }
 
-$value = trim($element->textContent);
+
+$value = shell_exec("node " . __DIR__ . "/scraper/scraper.js");
 
 echo json_encode([
-    'percentage' => (int)$value
+    "percentage" => (int) $value
 ]);

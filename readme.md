@@ -33,3 +33,19 @@ still not reading the value properly
 ## V4.2:
 
 chatgpt suggests cURL now for more reliable "reading"
+
+### Curl:
+
+
+## V5:
+
+npm install playwright, finally succesfully showing percentage!
+
+
+# How to run:
+
+extract to preferred location:
+
+    cd scraper
+    npm install playwright
+    npx playwright install

@@ -44,13 +44,6 @@
 
 <script>
 
-    const ws = new WebSocket("wss://example");
-
-    ws.onmessage = function(event) {
-        const data = JSON.parse(event.data);
-        console.log(data.NODE3000005);
-    };
-
 function updateBeer() {
     fetch('fetch.php')
         .then(res => res.json())
